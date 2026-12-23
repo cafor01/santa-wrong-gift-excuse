@@ -3,8 +3,8 @@
 
 The competition asks for one funny line, in English, giving Santa's excuse
 for delivering the wrong gift. The sealed scorer accepts UTF-8 text of 1 to
-200 characters that is not only white space, so main() checks those bounds
-before it writes anything.
+200 characters, one line, that is not only white space. check_gate() asserts
+all of that before anything is written, including the line count.
 
 The text lives in ENTRY_TEXT so it is easy to read and to verify. Running
 this file writes the default path; an optional command-line argument writes
@@ -27,34 +27,39 @@ ENTRY_TEXT = (
 DEFAULT_OUTPUT_PATH = Path("/output/entry.txt")
 MIN_CHARS = 1
 MAX_CHARS = 200
+MAX_LINES = 1
 
 
-def build_entry_text():
-    """Return the entry text after checking every gate rule we can check."""
-    text = ENTRY_TEXT
+def check_gate(text):
+    """Assert the sealed gate's contract and return the character count."""
+    char_count = len(text)
+    line_count = len(text.splitlines())
 
     if not text.strip():
         raise ValueError("entry text must not be only white space")
-    if len(text) < MIN_CHARS or len(text) > MAX_CHARS:
+    if not MIN_CHARS <= char_count <= MAX_CHARS:
         raise ValueError(
-            f"entry text is {len(text)} characters, outside "
+            f"entry text is {char_count} characters, outside "
             f"{MIN_CHARS}..{MAX_CHARS}"
         )
     if len(text.encode("utf-8")) > MAX_CHARS:
         raise ValueError("entry text exceeds the cap once encoded as UTF-8")
-    if "\n" in text or "\r" in text:
-        raise ValueError("entry text must be a single line")
+    if line_count != MAX_LINES:
+        raise ValueError(
+            f"entry text has {line_count} lines, expected {MAX_LINES}"
+        )
     if text != text.strip():
         raise ValueError("entry text must not start or end with white space")
-    if len(text) > 1 and text[0] in "\"'":
+    if text[0] in "\"'":
         raise ValueError("entry text must not be wrapped in quotes")
 
-    return text
+    return char_count
 
 
 def write_entry(output_path=DEFAULT_OUTPUT_PATH):
     """Write the entry text to output_path as UTF-8, creating parents."""
-    text = build_entry_text()
+    text = ENTRY_TEXT
+    check_gate(text)
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
